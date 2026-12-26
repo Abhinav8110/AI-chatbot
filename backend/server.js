@@ -1,0 +1,11 @@
+import dotenv from "dotenv";
+dotenv.config();
+
+import app from "./app.js";
+
+const PORT = process.env.PORT || 5000;
+
+app.listen(PORT, () => {
+  console.log(`Backend running at http://localhost:${PORT}`);
+  console.log(`Using Ollama model: ${process.env.MODEL || "qwen2.5:3b"}`);
+});

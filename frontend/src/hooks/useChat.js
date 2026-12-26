@@ -60,6 +60,20 @@ export function useChat() {
     setError("");
   };
 
+  const deleteConversation = (id) => {
+    const isActive = id === activeConversationId;
+    if (isActive) {
+      cancelGeneration();
+      setError("");
+      setActiveConversationId(
+        conversations.find((conversation) => conversation.id !== id)?.id || null
+      );
+    }
+    setConversations((current) =>
+      current.filter((conversation) => conversation.id !== id)
+    );
+  };
+
   const streamReply = async (history, conversationId, model, replaceAssistant = false) => {
     const assistantMessage = {
       role: "assistant",
@@ -191,6 +205,7 @@ export function useChat() {
     newChat,
     selectConversation,
     clearConversation,
+    deleteConversation,
     stopGeneration,
     regenerate,
   };

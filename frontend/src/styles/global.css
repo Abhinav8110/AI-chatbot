@@ -126,11 +126,15 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .search-clear { display: grid; place-items: center; padding: 2px; border: 0; background: transparent; color: var(--text-muted); cursor: pointer; }
 .history-heading { margin: 27px 9px 10px; color: var(--text-muted); font-size: 10px; font-weight: 700; letter-spacing: 1px; }
 .conversation-list { display: flex; flex-direction: column; gap: 3px; overflow-y: auto; scrollbar-width: thin; }
-.conversation-item { min-height: 37px; width: 100%; display: flex; align-items: center; gap: 10px; padding: 0 10px; border: 0; border-radius: 7px; color: var(--text-secondary); background: transparent; text-align: left; cursor: pointer; transition: color .15s ease, background .15s ease; }
+.conversation-entry { position: relative; min-width: 0; display: flex; align-items: center; border-radius: 7px; }
+.conversation-item { min-height: 37px; width: 100%; display: flex; align-items: center; gap: 10px; padding: 0 34px 0 10px; border: 0; border-radius: 7px; color: var(--text-secondary); background: transparent; text-align: left; cursor: pointer; transition: color .15s ease, background .15s ease; }
 .conversation-item:hover, .conversation-active { color: var(--text); background: var(--surface-hover); }
 .conversation-active .conversation-dot { background: var(--accent); box-shadow: 0 0 0 3px var(--accent-wash); }
 .conversation-dot { width: 5px; height: 5px; flex: 0 0 5px; border-radius: 50%; background: var(--text-muted); }
 .conversation-title { overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.conversation-delete { position: absolute; right: 5px; width: 27px; height: 27px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 6px; color: var(--text-muted); background: var(--sidebar); opacity: 0; cursor: pointer; transition: opacity .15s ease, color .15s ease, background .15s ease; }
+.conversation-entry:hover .conversation-delete, .conversation-entry:focus-within .conversation-delete { opacity: 1; }
+.conversation-delete:hover { color: var(--danger); background: var(--surface); }
 .history-empty { margin: 8px 10px; color: var(--text-muted); font-size: 11px; line-height: 1.6; }
 .sidebar-bottom { margin-top: auto; border-top: 1px solid var(--line-soft); padding-top: 10px; }
 .sidebar-action { width: 100%; height: 40px; display: flex; align-items: center; gap: 10px; padding: 0 9px; border: 0; border-radius: 7px; color: var(--text-secondary); background: transparent; text-align: left; font-size: 12px; cursor: pointer; }
@@ -240,6 +244,18 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .error-message { width: min(100%, 760px); display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 auto 10px; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent); border-radius: 9px; color: var(--danger); background: color-mix(in srgb, var(--danger) 8%, var(--surface)); font-size: 11px; animation: rise-in .2s ease both; }
 .error-message button { display: grid; place-items: center; padding: 3px; border: 0; color: inherit; background: transparent; cursor: pointer; }
 
+.modal-backdrop { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 20px; background: rgba(5, 5, 8, .66); backdrop-filter: blur(5px); animation: fade-in .16s ease both; }
+.confirm-dialog { width: min(100%, 390px); padding: 25px; border: 1px solid var(--line); border-radius: 16px; color: var(--text); background: var(--surface); box-shadow: var(--shadow); animation: rise-in .2s ease both; }
+.confirm-dialog-icon { width: 40px; height: 40px; display: grid; place-items: center; margin-bottom: 17px; border: 1px solid color-mix(in srgb, var(--danger) 25%, transparent); border-radius: 12px; color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, transparent); }
+.confirm-dialog h2 { margin: 0; font-size: 17px; font-weight: 620; letter-spacing: -.3px; }
+.confirm-dialog p { margin: 9px 0 23px; color: var(--text-secondary); font-size: 12px; line-height: 1.65; overflow-wrap: anywhere; }
+.confirm-dialog-actions { display: flex; justify-content: flex-end; gap: 9px; }
+.confirm-dialog-actions button { min-height: 37px; padding: 0 13px; border-radius: 8px; font-size: 11px; font-weight: 560; cursor: pointer; transition: background .15s ease, transform .15s ease; }
+.modal-cancel-button { border: 1px solid var(--line); color: var(--text-secondary); background: transparent; }
+.modal-cancel-button:hover { color: var(--text); background: var(--surface-hover); }
+.modal-delete-button { border: 1px solid #a33c49; color: #fff; background: #a33c49; }
+.modal-delete-button:hover { transform: translateY(-1px); background: #c34b59; }
+
 @keyframes rise-in { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes pulse { 50% { opacity: .35; } }
 @keyframes shimmer { to { background-position: -220% 0; } }
@@ -250,6 +266,7 @@ button:disabled { cursor: not-allowed; opacity: .45; }
   .sidebar { position: fixed; inset: 0 auto 0 0; width: min(290px, 86vw); min-width: 0; transform: translateX(-102%); box-shadow: var(--shadow); }
   .sidebar-open { transform: translateX(0); }
   .sidebar-collapsed { width: min(290px, 86vw); padding: 22px 14px 13px; border-right: 1px solid var(--line-soft); }
+  .conversation-delete { opacity: 1; }
   .sidebar-backdrop.is-visible { position: fixed; inset: 0; display: block; border: 0; background: rgba(0, 0, 0, .45); z-index: 4; animation: fade-in .2s ease both; }
   .sidebar-close { display: grid; margin-left: auto; }
   .main-panel-expanded { width: 100%; }
@@ -284,6 +301,8 @@ button:disabled { cursor: not-allowed; opacity: .45; }
   .chat-form { padding: 9px 9px 7px 12px; }
   .composer-hint { font-size: 8px; }
   .disclaimer { margin-top: 7px; font-size: 8px; }
+  .confirm-dialog { padding: 21px; border-radius: 14px; }
+  .confirm-dialog-actions button { flex: 1; padding-inline: 8px; }
 }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {

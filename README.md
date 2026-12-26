@@ -75,6 +75,11 @@ data: {"message":"..."}
 ```
 
 `GET /api/health` checks the backend.
+`GET /api/models` returns the models available in the local Ollama installation.
+
+Conversations and preferences are saved in the browser's local storage; they are not
+stored on the backend or in MongoDB. The chat supports streamed responses, Markdown,
+code highlighting, conversation search, and light/dark themes.
 
 ## Troubleshooting
 - **Model not found:** run `ollama pull qwen2.5:3b` and check `ollama list`.

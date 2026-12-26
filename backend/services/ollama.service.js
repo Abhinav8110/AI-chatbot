@@ -1,6 +1,6 @@
 import { ollamaConfig } from "../config/ollama.config.js";
 
-export const createChatStream = async (messages, signal) => {
+export const createChatStream = async (messages, signal, model = ollamaConfig.model) => {
   let response;
 
   try {
@@ -8,7 +8,7 @@ export const createChatStream = async (messages, signal) => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: ollamaConfig.model,
+        model,
         messages,
         stream: true,
       }),
@@ -106,4 +106,42 @@ export const createChatStream = async (messages, signal) => {
 
     reader.releaseLock();
   };
+};
+
+export const getOllamaModels = async () => {
+  let response;
+  try {
+    response = await fetch(`${ollamaConfig.baseUrl}/api/tags`, {
+      signal: AbortSignal.timeout(10000),
+    });
+  } catch (error) {
+    throw Object.assign(new Error("Could not retrieve models from Ollama."), {
+      statusCode: error.name === "TimeoutError" ? 504 : 502,
+    });
+  }
+
+  if (!response.ok) {
+    throw Object.assign(
+      new Error(`Ollama model list failed (${response.status}).`),
+      { statusCode: 502 }
+    );
+  }
+
+  let data;
+  try {
+    data = await response.json();
+  } catch {
+    throw Object.assign(new Error("Ollama returned an invalid model list."), {
+      statusCode: 502,
+    });
+  }
+  if (!Array.isArray(data.models)) {
+    throw Object.assign(new Error("Ollama returned an invalid model list."), {
+      statusCode: 502,
+    });
+  }
+
+  return data.models
+    .map((model) => model.name)
+    .filter((name) => typeof name === "string" && name.length > 0);
 };

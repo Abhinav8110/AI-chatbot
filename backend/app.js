@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import chatRoutes from "./routes/chat.routes.js";
+import modelRoutes from "./routes/models.routes.js";
 import { errorHandler, notFound } from "./middleware/error.middleware.js";
 
 const app = express();
@@ -17,6 +18,7 @@ app.get("/api/health", (req, res) => {
 });
 
 app.use("/api/chat", chatRoutes);
+app.use("/api/models", modelRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

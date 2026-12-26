@@ -4,12 +4,18 @@ import { createChatStream } from "../services/ollama.service.js";
 const allowedRoles = new Set(["user", "assistant"]);
 
 export const postChat = asyncHandler(async (req, res) => {
-  const { messages } = req.body ?? {};
+  const { messages, model } = req.body ?? {};
 
   if (!Array.isArray(messages) || messages.length === 0) {
     return res.status(400).json({
       success: false,
       message: "messages must be a non-empty array.",
+    });
+  }
+  if (model !== undefined && (typeof model !== "string" || !model.trim() || model.length > 200)) {
+    return res.status(400).json({
+      success: false,
+      message: "model must be a non-empty model name.",
     });
   }
 
@@ -39,7 +45,11 @@ export const postChat = asyncHandler(async (req, res) => {
 
   let ollamaStream;
   try {
-    ollamaStream = await createChatStream(validMessages, clientAbortController.signal);
+    ollamaStream = await createChatStream(
+      validMessages,
+      clientAbortController.signal,
+      model?.trim()
+    );
   } catch (error) {
     throw Object.assign(error, { statusCode: error.statusCode || 502 });
   }
@@ -66,11 +76,13 @@ export const postChat = asyncHandler(async (req, res) => {
 
     res.write("data: [DONE]\n\n");
   } catch (error) {
-    res.write(
-      `event: error\ndata: ${JSON.stringify({
-        message: error.message || "The AI response stream failed.",
-      })}\n\n`
-    );
+    if (!res.destroyed) {
+      res.write(
+        `event: error\ndata: ${JSON.stringify({
+          message: error.message || "The AI response stream failed.",
+        })}\n\n`
+      );
+    }
   } finally {
     if (!res.destroyed) res.end();
   }

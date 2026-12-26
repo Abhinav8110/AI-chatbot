@@ -29,6 +29,7 @@ export default function Chat() {
     newChat,
     selectConversation,
     clearConversation,
+    deleteConversation,
     stopGeneration,
     regenerate,
   } = useChat();
@@ -111,6 +112,7 @@ export default function Chat() {
         activeConversationId={activeConversationId}
         onNewChat={handleNewChat}
         onSelectConversation={selectConversation}
+        onDeleteConversation={deleteConversation}
         search={search}
         onSearchChange={setSearch}
         theme={theme}

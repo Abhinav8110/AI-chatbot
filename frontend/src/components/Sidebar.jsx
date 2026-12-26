@@ -1,3 +1,5 @@
+import { useCallback, useState } from "react";
+import ConfirmDialog from "./ConfirmDialog.jsx";
 import Icon from "./Icon.jsx";
 
 export default function Sidebar({
@@ -5,6 +7,7 @@ export default function Sidebar({
   activeConversationId,
   onNewChat,
   onSelectConversation,
+  onDeleteConversation,
   search,
   onSearchChange,
   theme,
@@ -13,6 +16,8 @@ export default function Sidebar({
   collapsed,
   onClose,
 }) {
+  const [conversationToDelete, setConversationToDelete] = useState(null);
+  const closeDeleteDialog = useCallback(() => setConversationToDelete(null), []);
   const filtered = conversations.filter((conversation) =>
     conversation.title.toLowerCase().includes(search.toLowerCase())
   );
@@ -52,15 +57,24 @@ export default function Sidebar({
         <div className="history-heading">YOUR CHATS</div>
         <nav className="conversation-list" aria-label="Conversation history">
           {filtered.length ? filtered.map((conversation) => (
-            <button
-              key={conversation.id}
-              className={`conversation-item ${conversation.id === activeConversationId ? "conversation-active" : ""}`}
-              onClick={() => { onSelectConversation(conversation.id); onClose(); }}
-              title={conversation.title}
-            >
-              <span className="conversation-dot" />
-              <span className="conversation-title">{conversation.title}</span>
-            </button>
+            <div className="conversation-entry" key={conversation.id}>
+              <button
+                className={`conversation-item ${conversation.id === activeConversationId ? "conversation-active" : ""}`}
+                onClick={() => { onSelectConversation(conversation.id); onClose(); }}
+                title={conversation.title}
+              >
+                <span className="conversation-dot" />
+                <span className="conversation-title">{conversation.title}</span>
+              </button>
+              <button
+                className="conversation-delete"
+                onClick={() => setConversationToDelete(conversation)}
+                aria-label={`Delete conversation ${conversation.title}`}
+                title="Delete conversation"
+              >
+                <Icon name="trash" size={14} />
+              </button>
+            </div>
           )) : (
             <p className="history-empty">{search ? "No matching conversations" : "Your conversations will appear here."}</p>
           )}
@@ -78,6 +92,17 @@ export default function Sidebar({
           </div>
         </div>
       </aside>
+      {conversationToDelete && (
+        <ConfirmDialog
+          title="Delete this conversation?"
+          description={`“${conversationToDelete.title}” will be permanently removed from this browser. This action cannot be undone.`}
+          onConfirm={() => {
+            onDeleteConversation(conversationToDelete.id);
+            closeDeleteDialog();
+          }}
+          onClose={closeDeleteDialog}
+        />
+      )}
     </>
   );
 }

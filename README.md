@@ -78,7 +78,8 @@ data: {"message":"..."}
 `GET /api/models` returns the models available in the local Ollama installation.
 
 Conversations and preferences are saved in the browser's local storage; they are not
-stored on the backend or in MongoDB. The chat supports streamed responses, Markdown,
+stored on the backend or in MongoDB. Saved conversations can be deleted from the
+sidebar after confirming in a modal. The chat supports streamed responses, Markdown,
 code highlighting, conversation search, and light/dark themes.
 
 ## Troubleshooting
@@ -88,4 +89,4 @@ code highlighting, conversation search, and light/dark themes.
 - **CORS error:** the Vite origin is configured as `http://localhost:5173` in `backend/.env` (`CLIENT_ORIGIN`).
 - **Slow first response:** the model may need to load into memory on the first request.
 
-This starter keeps chat history in React state only. It does not persist conversations to MongoDB yet.
+Chat history is stored in browser local storage, not MongoDB.

@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { sendChatMessages } from "../services/chatService.js";
 
 export function useChat() {
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const abortRef = useRef(null);
 
   const sendMessage = async (text) => {
     const content = text.trim();
@@ -15,20 +16,43 @@ export function useChat() {
     setLoading(true);
     setError("");
 
+    const controller = new AbortController();
+    abortRef.current = controller;
+    let assistantReply = "";
+
     try {
-      const reply = await sendChatMessages(nextMessages);
-      setMessages([...nextMessages, { role: "assistant", content: reply }]);
+      await sendChatMessages(
+        nextMessages,
+        (chunk) => {
+          assistantReply += chunk;
+          setMessages([
+            ...nextMessages,
+            { role: "assistant", content: assistantReply },
+          ]);
+        },
+        controller.signal
+      );
     } catch (err) {
-      setError(err.message);
+      if (err.name !== "AbortError") {
+        setError(err.message || "Unable to get a response from the AI.");
+        if (!assistantReply) {
+          setMessages(nextMessages);
+        }
+      }
     } finally {
-      setLoading(false);
+      if (abortRef.current === controller) {
+        abortRef.current = null;
+        setLoading(false);
+      }
     }
   };
 
   const clearChat = () => {
-    if (loading) return;
+    abortRef.current?.abort();
+    abortRef.current = null;
     setMessages([]);
     setError("");
+    setLoading(false);
   };
 
   return { messages, loading, error, sendMessage, clearChat };

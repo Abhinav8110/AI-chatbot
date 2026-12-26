@@ -55,12 +55,23 @@ Open the URL printed by Vite, normally http://localhost:5173.
   ]
 }
 ```
-Returns:
-```json
-{
-  "success": true,
-  "reply": "..."
-}
+Returns a server-sent event (SSE) stream:
+
+```text
+data: {"content":"The "}
+
+data: {"content":"response "}
+
+data: {"content":"text"}
+
+data: [DONE]
+```
+
+Stream errors are delivered as SSE error events:
+
+```text
+event: error
+data: {"message":"..."}
 ```
 
 `GET /api/health` checks the backend.

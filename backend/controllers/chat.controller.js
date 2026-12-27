@@ -1,5 +1,5 @@
 import { asyncHandler } from "../utils/asyncHandler.js";
-import { createChatStream } from "../services/ollama.service.js";
+import { createChatStream, resolveVisionModel } from "../services/ollama.service.js";
 
 const allowedRoles = new Set(["user", "assistant"]);
 
@@ -19,23 +19,71 @@ export const postChat = asyncHandler(async (req, res) => {
     });
   }
 
-  // Keep the request bounded and accept only simple user/assistant text messages.
+  // Keep history bounded and accept text plus optional base64 images.
   const validMessages = messages.slice(-20).map((message) => {
-    if (
-      !message ||
-      !allowedRoles.has(message.role) ||
-      typeof message.content !== "string" ||
-      !message.content.trim()
-    ) {
+    if (!message) {
       throw Object.assign(new Error("Each message needs a valid role and content."), {
         statusCode: 400,
       });
     }
 
-    return {
+    const hasValidImageArray =
+      message.images === undefined ||
+      (Array.isArray(message.images) &&
+        message.images.length <= 3 &&
+        message.images.every((image) => typeof image === "string"));
+
+    if (!hasValidImageArray) {
+      throw Object.assign(new Error("images must contain up to three base64 image strings."), {
+        statusCode: 400,
+      });
+    }
+
+    const content = typeof message.content === "string" ? message.content.trim() : "";
+    const hasImages = Array.isArray(message.images) && message.images.length > 0;
+
+    if (
+      !message ||
+      !allowedRoles.has(message.role) ||
+      (!content && !hasImages)
+    ) {
+      throw Object.assign(new Error("Each message needs valid content or an image."), {
+        statusCode: 400,
+      });
+    }
+
+    const validMessage = {
       role: message.role,
-      content: message.content.trim().slice(0, 10000),
+      content: content.slice(0, 10000),
     };
+
+    if (message.role === "user" && hasImages) {
+      validMessage.images = message.images
+        .map((image) => image.replace(/^data:image\/[a-zA-Z0-9.+-]+;base64,/i, "").replace(/\s/g, ""))
+        .filter(Boolean);
+
+      const invalidImage = validMessage.images.find((image) => {
+        if (!/^[A-Za-z0-9+/]*={0,2}$/.test(image) || image.length > 18_000_000) return true;
+        const bytes = Buffer.from(image, "base64");
+        const png = bytes.length >= 8 &&
+          bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
+        const jpeg = bytes.length >= 3 &&
+          bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+        const webp = bytes.length >= 12 &&
+          bytes.subarray(0, 4).toString("ascii") === "RIFF" &&
+          bytes.subarray(8, 12).toString("ascii") === "WEBP";
+        return !png && !jpeg && !webp;
+      });
+
+      if (invalidImage) {
+        throw Object.assign(
+          new Error("The attached file is not a readable PNG, JPEG, or WebP image."),
+          { statusCode: 400 }
+        );
+      }
+    }
+
+    return validMessage;
   });
 
   const clientAbortController = new AbortController();
@@ -45,10 +93,18 @@ export const postChat = asyncHandler(async (req, res) => {
 
   let ollamaStream;
   try {
+    const hasImage = validMessages.some((message) =>
+      Array.isArray(message.images) && message.images.length > 0
+    );
+    let requestModel = model?.trim();
+    if (hasImage) {
+      requestModel = await resolveVisionModel(requestModel);
+    }
+
     ollamaStream = await createChatStream(
       validMessages,
       clientAbortController.signal,
-      model?.trim()
+      requestModel
     );
   } catch (error) {
     throw Object.assign(error, { statusCode: error.statusCode || 502 });

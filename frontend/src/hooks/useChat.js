@@ -142,13 +142,14 @@ export function useChat() {
     }
   };
 
-  const sendMessage = (text, model) => {
-    const content = text.trim();
-    if (!content || loading) return;
+  const sendMessage = (text, model, image) => {
+    const content = text.trim() || (image ? "Describe this image." : "");
+    if ((!content && !image) || loading) return;
 
     const userMessage = {
       role: "user",
       content,
+      ...(image ? { images: [image.dataUrl], imageName: image.name } : {}),
       timestamp: new Date().toISOString(),
     };
     const conversationId = activeConversationId || crypto.randomUUID();

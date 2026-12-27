@@ -77,6 +77,10 @@ data: {"message":"..."}
 `GET /api/health` checks the backend.
 `GET /api/models` returns the models available in the local Ollama installation.
 
+Image recognition: attach an image with the image button, then ask a question or send
+without text to receive a description. Ollama vision models (for example `llava`) are
+required for image understanding.
+
 Conversations and preferences are saved in the browser's local storage; they are not
 stored on the backend or in MongoDB. Saved conversations can be deleted from the
 sidebar after confirming in a modal. The chat supports streamed responses, Markdown,

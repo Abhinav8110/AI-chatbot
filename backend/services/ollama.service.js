@@ -1,5 +1,54 @@
 import { ollamaConfig } from "../config/ollama.config.js";
 
+export const resolveVisionModel = async (model = ollamaConfig.model) => {
+  const supportsVision = async (candidate) => {
+    const response = await fetch(`${ollamaConfig.baseUrl}/api/show`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ model: candidate }),
+      signal: AbortSignal.timeout(10000),
+    });
+
+    if (!response.ok) return false;
+    const details = await response.json();
+    const capabilities = Array.isArray(details.capabilities) ? details.capabilities : [];
+    return capabilities.includes("vision");
+  };
+
+  if (await supportsVision(model)) return model;
+
+  let modelsResponse;
+  try {
+    modelsResponse = await fetch(`${ollamaConfig.baseUrl}/api/tags`, {
+      signal: AbortSignal.timeout(10000),
+    });
+  } catch (error) {
+    throw Object.assign(new Error("Could not verify available Ollama models."), {
+      statusCode: error.name === "TimeoutError" ? 504 : 502,
+    });
+  }
+
+  if (!modelsResponse.ok) {
+    throw Object.assign(new Error("Could not retrieve available Ollama models."), {
+      statusCode: 502,
+    });
+  }
+
+  const data = await modelsResponse.json();
+  const candidates = Array.isArray(data.models)
+    ? data.models.map((candidate) => candidate.name).filter(Boolean)
+    : [];
+
+  for (const candidate of candidates) {
+    if (await supportsVision(candidate)) return candidate;
+  }
+
+  throw Object.assign(
+    new Error('No Ollama vision model is installed. Run "ollama pull llava".'),
+    { statusCode: 400 }
+  );
+};
+
 export const createChatStream = async (messages, signal, model = ollamaConfig.model) => {
   let response;
 
@@ -37,9 +86,20 @@ export const createChatStream = async (messages, signal, model = ollamaConfig.mo
 
   if (!response.ok) {
     const details = await response.text();
+    let upstreamMessage = details || "Unknown Ollama error";
+    try {
+      const parsed = JSON.parse(details);
+      if (typeof parsed.error === "string") upstreamMessage = parsed.error;
+    } catch {}
+
+    const statusCode =
+      response.status >= 400 && response.status < 500
+        ? response.status
+        : 502;
+
     throw Object.assign(
-      new Error(`Ollama error (${response.status}): ${details || "Unknown Ollama error"}`),
-      { statusCode: 502 }
+      new Error(upstreamMessage),
+      { statusCode }
     );
   }
 

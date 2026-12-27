@@ -85,8 +85,8 @@ export default function Chat() {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages, loading, scrollTick]);
 
-  const handleSend = (text) => {
-    sendMessage(text, selectedModel);
+  const handleSend = (text, image) => {
+    sendMessage(text, selectedModel, image);
     setScrollTick((tick) => tick + 1);
   };
 

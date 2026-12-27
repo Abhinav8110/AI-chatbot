@@ -27,6 +27,9 @@ export default function ChatMessage({ message, onRegenerate, isLastAssistant, lo
           <span>{isUser ? "You" : "AI Assistant"}</span>
           {message.timestamp && <time dateTime={message.timestamp}>{new Date(message.timestamp).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</time>}
         </div>
+        {isUser && message.images?.[0] && (
+          <img className="message-image" src={message.images[0]} alt={message.imageName || "Attached image"} />
+        )}
         <div className="markdown-body">
           {message.content ? (
             <Suspense fallback={<p>{message.content}</p>}>
